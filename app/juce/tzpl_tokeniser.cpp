@@ -50,30 +50,61 @@ bool isIdentBody(juce::juce_wchar c) {
 
 bool isDigit(juce::juce_wchar c) { return c >= '0' && c <= '9'; }
 
+bool isHexDigit(juce::juce_wchar c) {
+    return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+// Consume a run of digits with '_' separators, legal only directly between two
+// digits (the same rule as lang/src/lexer.cpp). A separator is only consumed
+// when the next character is a digit; the iterator copy gives the one-char
+// lookahead needed to decide before committing.
+template <typename IsDigitFn>
+void skipDigitRun(juce::CodeDocument::Iterator& source, IsDigitFn isWanted) {
+    if (!isWanted(source.peekNextChar())) return;
+    while (isWanted(source.peekNextChar())) source.skip();
+    while (source.peekNextChar() == '_') {
+        auto probe = source;
+        probe.skip();
+        if (!isWanted(probe.peekNextChar())) break;
+        source.skip(); // the '_'
+        while (isWanted(source.peekNextChar())) source.skip();
+    }
+}
+
+void skipPlainDigits(juce::CodeDocument::Iterator& source) {
+    while (isDigit(source.peekNextChar())) source.skip();
+}
+
 void skipNumber(juce::CodeDocument::Iterator& source) {
-    // 0x hex, or decimal with optional fraction / exponent / imaginary i
+    // 0x hex, or decimal with optional fraction / exponent / imaginary i.
+    // Separators are not accepted in an exponent.
     juce::juce_wchar c = source.peekNextChar();
     if (c == '0') {
-        source.skip();
-        juce::juce_wchar n = source.peekNextChar();
+        auto probe = source;
+        probe.skip();
+        juce::juce_wchar n = probe.peekNextChar();
         if (n == 'x' || n == 'X') {
-            source.skip();
-            while (juce::CppTokeniserFunctions::isHexDigit(source.peekNextChar()))
-                source.skip();
+            source.skip(); // '0'
+            source.skip(); // 'x'
+            skipDigitRun(source, isHexDigit);
             return;
         }
     }
-    while (isDigit(source.peekNextChar())) source.skip();
+    skipDigitRun(source, isDigit);
     if (source.peekNextChar() == '.') {
-        source.skip();
-        while (isDigit(source.peekNextChar())) source.skip();
+        auto probe = source;
+        probe.skip();
+        if (isDigit(probe.peekNextChar())) {
+            source.skip(); // '.'
+            skipDigitRun(source, isDigit);
+        }
     }
     juce::juce_wchar e = source.peekNextChar();
     if (e == 'e' || e == 'E') {
         source.skip();
         juce::juce_wchar sign = source.peekNextChar();
         if (sign == '+' || sign == '-') source.skip();
-        while (isDigit(source.peekNextChar())) source.skip();
+        skipPlainDigits(source);
     }
     if (source.peekNextChar() == 'i') source.skip(); // imaginary suffix
 }

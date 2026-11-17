@@ -41,12 +41,15 @@ TextEditor::LanguageDefinition EditorPanel::createTzopilotlDef() {
 
     // Token regex patterns for numbers, strings, symbols
     // (PaletteIndex values: Number, String, CharLiteral, Punctuation, etc.)
+    // Numeric literals: '_' separates digits only (never in an exponent), the
+    // same rule as lang/src/lexer.cpp.
     def.mTokenRegexStrings.push_back(
         std::make_pair<std::string, TextEditor::PaletteIndex>(
-            "0[xX][0-9a-fA-F]+", TextEditor::PaletteIndex::Number));
+            "0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*(?![A-Za-z0-9_])", TextEditor::PaletteIndex::Number));
     def.mTokenRegexStrings.push_back(
         std::make_pair<std::string, TextEditor::PaletteIndex>(
-            "[0-9]+\\.?[0-9]*([eE][+-]?[0-9]+)?[i]?", TextEditor::PaletteIndex::Number));
+            "[0-9](?:_?[0-9])*(?:\\.[0-9](?:_?[0-9])*)?(?:[eE][+-]?[0-9]+)?[i]?(?![A-Za-z0-9_])",
+            TextEditor::PaletteIndex::Number));
     def.mTokenRegexStrings.push_back(
         std::make_pair<std::string, TextEditor::PaletteIndex>(
             "\\\"([^\\\"\\\\]|\\\\.)*\\\"", TextEditor::PaletteIndex::String));

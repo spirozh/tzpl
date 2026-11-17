@@ -241,31 +241,31 @@
 					<key>name</key>
 					<string>constant.numeric.hex.x</string>
 					<key>match</key>
-					<string>\b0[xX][0-9a-fA-F]+\b</string>
+					<string>\b0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*\b</string>
 				</dict>
 				<dict>
 					<key>name</key>
 					<string>constant.numeric.imaginary.float.x</string>
 					<key>match</key>
-					<string>\b\d+\.\d+(?:[eE][+-]?\d+)?i\b</string>
+					<string>\b\d(?:_?\d)*\.\d(?:_?\d)*(?:[eE][+-]?\d+)?i\b</string>
 				</dict>
 				<dict>
 					<key>name</key>
 					<string>constant.numeric.float.x</string>
 					<key>match</key>
-					<string>\b\d+\.\d+(?:[eE][+-]?\d+)?\b</string>
+					<string>\b\d(?:_?\d)*\.\d(?:_?\d)*(?:[eE][+-]?\d+)?\b</string>
 				</dict>
 				<dict>
 					<key>name</key>
 					<string>constant.numeric.imaginary.integer.x</string>
 					<key>match</key>
-					<string>\b\d+i\b</string>
+					<string>\b\d(?:_?\d)*i\b</string>
 				</dict>
 				<dict>
 					<key>name</key>
 					<string>constant.numeric.integer.x</string>
 					<key>match</key>
-					<string>\b\d+\b</string>
+					<string>\b\d(?:_?\d)*\b</string>
 				</dict>
 			</array>
 		</dict>
