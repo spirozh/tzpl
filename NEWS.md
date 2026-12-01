@@ -7,6 +7,15 @@ documentation site as the Changelog page.
 
 ## Unreleased
 
+### Added
+
+- Scripts can read the engine's performance monitor: `engineLoadPercent()`,
+  `engineBlockMaxMs()`, `engineOverBudget()`, `engineDropouts()`,
+  `engineDeviceXruns()` and `engineStatsReset()`. These are the same
+  statistics the app's status bar shows, measured against the audio buffer
+  budget (10.7 ms at 512 frames and 48 kHz), and are NRT-only reads. See
+  section 18.11 of the FFI guide.
+
 ### Changed
 
 - `ksPluck` (instruments.x) plays about 10 dB louder, as loud as `wtLead`

@@ -3806,6 +3806,18 @@ freeVmTaps();</code></pre>
   <tr><td><code>sleepMs(ms Int) Void</code></td><td>Block the calling thread for <code>ms</code> milliseconds. NRT-only; used by polling loops such as the actor server (&sect;<a href="#silo-msg-router">17.4</a>). For musical timing, prefer the clock module (&sect;<a href="#clock">11</a>) over sleeping.</td></tr>
 </table>
 
+<p><strong>Engine performance monitor.</strong> Reads the engine&rsquo;s own block-time statistics, the same snapshot the app&rsquo;s status bar shows. All are NRT-only reads (they take the engine&rsquo;s NRT lock; the audio thread never does) and return zero when there is no engine. The budget they are measured against is the whole audio buffer, <code>bufferFrames / sampleRate</code> seconds (10.7 ms at 512 frames and 48 kHz), not the smaller processing block. The engine snapshot also carries per-silo figures, but they are not bound here.</p>
+
+<table>
+  <tr><th>Function</th><th>Description</th></tr>
+  <tr><td><code>engineStatsReset() Int</code></td><td>Restart the max-since-read and latched counters. Returns <code>1</code> if there is an engine, <code>0</code> otherwise.</td></tr>
+  <tr><td><code>engineLoadPercent() Float</code></td><td>Average block time as a percentage of the buffer budget (an EWMA), for example <code>18.4</code> for a comfortable load.</td></tr>
+  <tr><td><code>engineBlockMaxMs() Float</code></td><td>Worst (longest) block seen since the last <code>engineStatsReset()</code>, in milliseconds.</td></tr>
+  <tr><td><code>engineOverBudget() Int</code></td><td>Number of blocks that exceeded the budget since the reset.</td></tr>
+  <tr><td><code>engineDropouts() Int</code></td><td>Over-budget blocks plus wrong-size blocks, real-time exceptions, and device xruns since the reset.</td></tr>
+  <tr><td><code>engineDeviceXruns() Int</code></td><td>Device-reported xruns since the reset, from the audio backend (a driver counter delta).</td></tr>
+</table>
+
 <!-- -------------------------------- -->
 <h3 id="ae-enums">18.12 Enums</h3>
 
@@ -3941,7 +3953,7 @@ freeVmTaps();</code></pre>
   <tr><td><code>allocTapID</code>, <code>tapExists</code>, <code>tapPeak</code>, <code>tapRms</code>, <code>tapChans</code>, <code>tapSamples</code>, <code>freeVmTaps</code>, <code>freeAllTaps</code></td><td>&sect;<a href="#ae-taps">18.10</a> Signal Taps</td><td>RT-safe</td></tr>
   <tr><td><code>tapShape</code></td><td>&sect;<a href="#ae-taps">18.10</a> Signal Taps</td><td>NRT</td></tr>
   <tr><td><code>tapOutlet</code>, <code>tapMaster</code>, <code>untap</code></td><td>&sect;<a href="#ae-taps">18.10</a> Signal Taps</td><td>Bundled</td></tr>
-  <tr><td><code>listSynthDefs</code>, <code>readFile</code>, <code>sleepMs</code></td><td>&sect;<a href="#ae-introspection">18.11</a> Introspection &amp; Utilities</td><td>NRT</td></tr>
+  <tr><td><code>listSynthDefs</code>, <code>readFile</code>, <code>sleepMs</code>, <code>engineStatsReset</code>, <code>engineLoadPercent</code>, <code>engineBlockMaxMs</code>, <code>engineOverBudget</code>, <code>engineDropouts</code>, <code>engineDeviceXruns</code></td><td>&sect;<a href="#ae-introspection">18.11</a> Introspection &amp; Utilities</td><td>NRT</td></tr>
   <tr><td><code>attachVM</code>, <code>detachVM</code>, <code>siloEval</code>, <code>siloLoad</code>, <code>siloStartAt</code></td><td>&sect;<a href="#silo-vm">13</a> Silo VM</td><td>NRT</td></tr>
   <tr><td><code>spawn</code>, <code>scheduleTask</code></td><td>&sect;<a href="#clock-silo-tasks">11.8</a> Silo Task Scheduling</td><td>silo-only</td></tr>
   <tr><td><code>siloDeliverBytes</code>, <code>siloDeliverBytesAt</code>, <code>pumpSiloOutboxes</code>, <code>nrtActorMsgCount</code>, <code>nrtActorMsgName</code>, <code>nrtActorMsgTake</code></td><td>&sect;<a href="#silo-msg">17</a> Silo Messaging</td><td>NRT</td></tr>
