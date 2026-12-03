@@ -739,22 +739,22 @@ module.exports = grammar({
     identifier: $ => /[a-zA-Z_][a-zA-Z0-9_]*/,
 
     integer_literal: $ => token(choice(
-      /[0-9][0-9_]*/,
-      /0[xX][0-9a-fA-F][0-9a-fA-F_]*/,
+      /[0-9](_?[0-9])*/,
+      /0[xX][0-9a-fA-F](_?[0-9a-fA-F])*/,
     )),
 
     float_literal: $ => token(
       seq(
-        /[0-9][0-9_]*/,
+        /[0-9](_?[0-9])*/,
         '.',
-        /[0-9][0-9_]*/,
+        /[0-9](_?[0-9])*/,
         optional(seq(/[eE]/, optional(/[+-]/), /[0-9]+/)),
       ),
     ),
 
     imaginary_literal: $ => token(choice(
-      seq(/[0-9][0-9_]*/, 'i'),
-      seq(/[0-9][0-9_]*/, '.', /[0-9][0-9_]*/, 'i'),
+      seq(/[0-9](_?[0-9])*/, 'i'),
+      seq(/[0-9](_?[0-9])*/, '.', /[0-9](_?[0-9])*/, 'i'),
     )),
 
     string_literal: $ => seq(

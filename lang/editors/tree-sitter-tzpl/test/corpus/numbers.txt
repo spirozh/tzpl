@@ -1,0 +1,45 @@
+================================================================================
+Digit separators in integers
+================================================================================
+
+123_456_789;
+0xFF_FF;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (primary_expression
+      (integer_literal)))
+  (expression_statement
+    (primary_expression
+      (integer_literal))))
+
+================================================================================
+Digit separators in floats and imaginaries
+================================================================================
+
+1_000.000_5;
+1_5.5e10;
+1_0i;
+1_0.5_0i;
+1_0.0E2;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (primary_expression
+      (float_literal)))
+  (expression_statement
+    (primary_expression
+      (float_literal)))
+  (expression_statement
+    (primary_expression
+      (imaginary_literal)))
+  (expression_statement
+    (primary_expression
+      (imaginary_literal)))
+  (expression_statement
+    (primary_expression
+      (float_literal))))
