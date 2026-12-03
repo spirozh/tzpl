@@ -268,6 +268,13 @@ private:
 
     // Current execution state
     u32   baseReg_;
+    // Published GC PC: the instruction whose stack map describes the TOP
+    // frame's live registers. Written only at the points a collection may
+    // observe a running frame (op_safepoint, op_future_block, the
+    // synchronous-cycle builtins), so between writes it is stale. Frames left
+    // behind by a host entry point are dormant, which is why execute /
+    // callFunction / callCallable withdraw it before returning. Never scan a
+    // frame with a PC from another point: the registers it names have moved on.
     Code* pc_;
     // Return PC of the innermost active op_call_primitive (its call-site stack
     // map in the builtin's CALLER frame). A higher-order builtin pushes a

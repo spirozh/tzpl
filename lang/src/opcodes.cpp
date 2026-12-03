@@ -1118,6 +1118,11 @@ void op_return_void(VM& vm, Code* pc) {
 void op_halt(VM& vm, Code* pc) {
     vm.setHalted(true);
     // Simply return - breaks out of the direct-threaded chain
+    //
+    // Do not withdraw vm.pc_ here: HALT is also the g_asyncDriverHalt sentinel
+    // that unwinds a resumed coroutine, and an outer frame's published PC (e.g.
+    // op_future_block's, for its parked-frame snapshot) must survive. The
+    // dormant main-block frame is invalidated by execute() on its way out.
 }
 
 // The body of the poison CodeBlock seeded into every freshly allocated code

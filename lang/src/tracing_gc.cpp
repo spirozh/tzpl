@@ -279,9 +279,16 @@ void TracingGC::step_root_dynvars(u64 deadlineNanos, u32& sinceCheck, u32& done)
 // earlier when they were still live, and the returned-from work was
 // captured by the SATB barrier on any heap stores that happened.
 //
-// Each frame visit reads its CURRENT PC and registers, so the stack map
-// matches the bytecode's view at that exact moment. The
-// CallFrame::baseReg-stores-caller's-base convention from pushFrame is
+// The PC is the one the VM published (pc_ / gcReturnPC), and a stack map only
+// describes the register file at the instant it was published. That is exact
+// where a collection can observe a running frame: an op_safepoint poll (pc_
+// just set) and a blocking await (pc_ just set, then the host mutex released).
+// Elsewhere the frame is either not executing (idle heartbeat) or not the top
+// frame (whose PC comes from the callee's gcReturnPC, a real call site), which
+// is why a stale published PC must never outlive its frame -- see the note on
+// pc_.
+//
+// The CallFrame::baseReg-stores-caller's-base convention from pushFrame is
 // the same as the old synchronous version.
 void TracingGC::step_root_frames(u64 deadlineNanos, u32& sinceCheck, u32& done) {
     while (rootFrameCursor_ < vm_.frameCount_) {

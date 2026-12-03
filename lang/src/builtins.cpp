@@ -3063,10 +3063,19 @@ static bool resolve_toAnyArray(Compiler& compiler, const std::vector<Type*>& arg
 // gc builtin -- drain the deferred-delete queue
 // ============================================================================
 
+// A full cycle run from inside a builtin scans the frame that called it while
+// that frame is still executing, and the map that describes its registers right
+// now is the call site's return-PC map (syncCallerPC_) -- not vm.pc_, which may
+// name an instruction the frame has already executed past. Publish it first.
+static void publishCallSitePc(VM& vm) {
+    if (Code* callerPc = vm.syncCallerPC()) vm.setPc(callerPc);
+}
+
 static void builtin_gc(VM& vm, u16 dst, u16, u16) {
     // Force a full synchronous tracing cycle. Under the post-ARC tracing GC
     // there is no separate deferred-delete queue to drain -- the cycle's
     // sweep phase is what frees garbage.
+    publishCallSitePc(vm);
     vm.tracingGC().runFullCycle();
     vm.reg(dst).i = 0;
 }
@@ -3080,6 +3089,7 @@ static void builtin_gc(VM& vm, u16 dst, u16, u16) {
 // ============================================================================
 
 static void builtin_gc_trace_cycle(VM& vm, u16 dst, u16, u16) {
+    publishCallSitePc(vm);
     vm.tracingGC().runFullCycle();
     vm.reg(dst).i = (i64)vm.tracingGC().lastRootCount();
 }

@@ -638,6 +638,9 @@ Word VM::callFunction(CodeBlock* block, const Word* args, u16 argc) {
     Code* entry = block->code.data();
     entry->op(*this, entry);
 
+    // A panic or error halt can leave frames behind; they are dormant now.
+    // Withdraw the published PC (see pc_).
+    pc_ = nullptr;
     return reg(0);
 }
 
@@ -673,6 +676,7 @@ Word VM::callCallable(Obj* callable, const Word* args, u16 argc) {
             entry = block->code.data();
         }
         entry->op(*this, entry);
+        pc_ = nullptr;  // a frame left behind by a panic is dormant; see pc_
         return reg(0);
     }
 
@@ -710,6 +714,11 @@ Word VM::execute(CodeBlock* block) {
 
     // When HALT runs, it returns here
     topLevelActive_ = false;
+    // The main-block frame stays on the stack as a dormant sentinel (resumeAsync
+    // nests above it), but it is no longer executing: withdraw the PC published
+    // by its last safepoint or blocking await, or an idle GC tick scans its
+    // reused registers with a stale stack map (see pc_).
+    pc_ = nullptr;
     return reg(0);
 }
 
