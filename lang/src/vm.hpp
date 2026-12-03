@@ -605,9 +605,15 @@ public:
     void asyncEnqueueWaiters(Future* fut);
     // Resume a suspended async coroutine, injecting its awaited Future's value
     // into the await result register, then run it to its next suspend/return.
-    void resumeAsync(CoroutineObj* coro);
+    // `callerPc` is the point the caller is parked at (op_future_block's own PC
+    // when the pump resumes); it becomes the resumed frame's gcReturnPC so the
+    // caller frame stays scannable while the coroutine runs. Dormant callers
+    // (idle drain, actor ticks) leave it null.
+    void resumeAsync(CoroutineObj* coro, Code* callerPc = nullptr);
     // Pump the loop on this thread until `target` resolves (op_future_block).
-    void pumpUntilResolved(Future* target);
+    // `callerPc` is the awaiting instruction, whose stack map describes the
+    // pump's caller frame; the pump republishes it before its park snapshot.
+    void pumpUntilResolved(Future* target, Code* callerPc);
     double asyncBeat() const { return asyncBeat_; }
 
     // --- Actors (Phase 1) ---

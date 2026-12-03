@@ -5349,11 +5349,12 @@ void op_future_block(VM& vm, Code* pc) {
         // doesn't move objects, but the register may have been overwritten by a
         // resumed frame, so reload from the (pinned) Future pointer.
         //
-        // Publish this instruction's PC first: if the pump parks on a cross-thread
-        // future it snapshots the frame stack with pc_ here, and that PC carries
-        // the stack map emitted above so a concurrent GC can scan the snapshot.
+        // Publish this instruction's PC: it describes the frame about to park,
+        // and the pump keeps it across a cross-thread park (passing it to each
+        // resumed coroutine as their gcReturnPC and republishing it before the
+        // snapshot a concurrent GC scans).
         vm.setPc(pc);
-        if (future) vm.pumpUntilResolved(future);
+        if (future) vm.pumpUntilResolved(future, pc);
     }
     if (future && future->state_ == Future::Resolved) {
         for (u16 i = 0; i < stride; ++i) vm.reg((u16)(dst + i)) = future->value_[i];

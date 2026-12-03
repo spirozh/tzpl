@@ -747,7 +747,7 @@ void VM::asyncEnqueueWaiters(Future* fut) {
     if (any && notifyAsyncProgress_) notifyAsyncProgress_();
 }
 
-void VM::resumeAsync(CoroutineObj* coro) {
+void VM::resumeAsync(CoroutineObj* coro, Code* callerPc) {
     if (coro->state_ != CoroutineObj::Suspended || !coro->topFrame_) return;
     Future* awaited = coro->awaitedFuture_;
     coro->awaitedFuture_ = nullptr;
@@ -781,7 +781,12 @@ void VM::resumeAsync(CoroutineObj* coro) {
     }
     frame->releaseSavedRegs(tracingGC());        // nothing retained until next suspend
 
-    pushFrame(nullptr, frame->codeBlock_, newBase, frame->numRegs_, 0);
+    // gcReturnPC = callerPc: when the pump resumes this coroutine, the frame
+    // that called the pump stays behind in the live stack and its stack map is
+    // reachable only through this child's gcReturnPC (the await site the pump
+    // was entered from). Dormant callers (idle drain, actor ticks) pass
+    // nullptr -- there is no executing frame to keep scannable.
+    pushFrame(nullptr, frame->codeBlock_, newBase, frame->numRegs_, 0, callerPc);
 
     Code* resumePC = coro->resumePC_;
     bool wasHalted = halted_;
@@ -1013,7 +1018,7 @@ void VM::restoreExecSnapshot(ExecSnapshot const& s) {
     currentCoroFrame_ = s.coroFrame;
 }
 
-void VM::pumpUntilResolved(Future* target) {
+void VM::pumpUntilResolved(Future* target, Code* callerPc) {
     if (!target) return;
     // `target` may be reachable only through op_future_block's register slot,
     // which is not a GC root at the (non-safepoint) re-entries below -- pin it.
@@ -1023,7 +1028,7 @@ void VM::pumpUntilResolved(Future* target) {
         if (!asyncReady_.empty()) {
             CoroutineObj* coro = asyncReady_.front();
             asyncReady_.erase(asyncReady_.begin());
-            resumeAsync(coro);
+            resumeAsync(coro, callerPc);
             continue;
         }
         // 2. Advance virtual time to the earliest pending delay() timer.
@@ -1052,6 +1057,13 @@ void VM::pumpUntilResolved(Future* target) {
             // (heartbeat thread, or the resolver thread) scans a consistent state
             // -- the empty live stack plus our rooted snapshot -- never our frozen
             // frames via a stale pc. Restore on wake.
+            // The snapshot's top frame is the one that called the pump, so the
+            // stack map that describes it is callerPc -- the awaiting
+            // instruction. A resumed body may have published its own PC at a
+            // safepoint since the pump was entered; that PC belongs to a frame
+            // no longer on the stack, and scanning the snapshot with it would
+            // skip the frame's registers or trace garbage.
+            pc_ = callerPc;
             ExecSnapshot snap;
             saveExecSnapshot(snap);
             awaitSnapshots_.push_back(&snap);
